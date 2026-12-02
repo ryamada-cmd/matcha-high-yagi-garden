@@ -74,3 +74,5 @@ Unslop by Damir Sokolovsky, CC BY 4.0.
 Node 22以降で `npm ci` の後、`npm run check:manual`、`npm run test:catalog`、`npm run test:harvest`、`npm run test:media`、`npm run typecheck`、`npm run build` を実行します。カタログのDBテストはPGlite内で専用マイグレーションと既存権限関数を実行します。
 
 Playwright 1.56.1とChromium・WebKitをインストールし、`npx vite --config qa/vite.config.ts` を起動します。別ターミナルから `node qa/wholesale-catalog.e2e.mjs` を実行します。合成データを使用し、画面、容量照合、登録・編集・非掲載、基本情報、出力言語・価格表示、A4 PDFの保存、17商品での複数ページ出力を確認します。
+
+GitHub Actionsの「Wholesale catalog Supabase integration」は、ランナー上に使い捨てのSupabase環境を起動します。商品マスタ・権限・カタログに必要な既存マイグレーションを適用し、作成した3テストアカウントでログインします。HTTP経由でRPC、SKU価格変更、非公開Storageの写真アクセスを検証します。

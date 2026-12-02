@@ -1,0 +1,49 @@
+name: Wholesale catalog Supabase integration
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/wholesale-catalog-supabase.yml'
+      - 'scripts/wholesale-catalog.supabase.test.mjs'
+      - 'src/lib/wholesaleCatalog*.ts'
+      - 'supabase/migrations/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Run Auth, REST and private Storage tests on a disposable Supabase stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          stack_dir="$(mktemp -d)"
+          sb=(npx --yes supabase@3.5.0 --workdir "$stack_dir")
+          trap '"${sb[@]}" stop --no-backup >/dev/null' EXIT
+          "${sb[@]}" init
+          mkdir -p "$stack_dir/supabase/migrations"
+          for migration in \
+            0001_initial_schema.sql \
+            0002_auth_and_rls_hardening.sql \
+            0022_product_master_and_sku_management.sql \
+            0034_role_permission_matrix.sql \
+            0041_sales_documents_and_price_list.sql \
+            0049_pending_user_approval.sql \
+            20261203000000_wholesale_catalog.sql; do
+            cp "supabase/migrations/$migration" "$stack_dir/supabase/migrations/"
+          done
+          "${sb[@]}" start -x studio,imgproxy,postgres-meta,edge-runtime,logflare,vector,realtime,supavisor
+          "${sb[@]}" status -o json >"$stack_dir/status.json"
+          CATALOG_TEST_STATUS="$stack_dir/status.json" node --experimental-strip-types --test scripts/wholesale-catalog.supabase.test.mjs
