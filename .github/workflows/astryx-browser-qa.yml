@@ -102,6 +102,8 @@ jobs:
         run: node qa/harvest-ui.e2e.mjs
       - name: Test AstryX forms, dialogs, tables, and mobile overflow with fake data
         run: node qa/astryx-ui.e2e.mjs
+      - name: Test wholesale catalog UI and PDF generation in Chromium and WebKit
+        run: node qa/wholesale-catalog.e2e.mjs
       - name: Test isolated sales, cancellations and annual costing at phone widths
         run: node qa/astryx-finance.e2e.mjs
       - name: Test manual, OneDrive, library, settings and read-only permissions
@@ -152,6 +154,7 @@ jobs:
           name: astryx-synthetic-browser-screenshots
           path: |
             qa/screenshots/*.png
+            qa/screenshots/catalog-*.pdf
             qa/results/*.json
           if-no-files-found: ignore
           retention-days: 7

@@ -1,4 +1,4 @@
-// Static route/permission regression guard for the 33-screen production app.
+// Static route/permission regression guard for the 34-screen production app.
 // This does not replace authenticated role/RLS integration testing.
 import assert from 'node:assert/strict'
 import {readFileSync,existsSync} from 'node:fs'
@@ -22,6 +22,7 @@ const expected={
  '/production':'production.view',
  '/products':'products.view',
  '/price-list':'products.view',
+ '/wholesale-catalog':'products.view',
  '/product-packaging':'packaging.view',
  '/sales':'sales.view',
  '/documents':'documents.view',
@@ -43,10 +44,10 @@ const storageRoute=app.match(/<Route path="(\/storage)" element=\{SHARED_MEDIA_E
 assert.ok(storageRoute,'The media route requires its own approval and ordinary storage retains its original guard')
 matches.push(storageRoute)
 const actualRoutes=[...app.matchAll(/<Route\s+path="/g)].length
-assert.equal(matches.length,33,'Exactly 33 routes must have an explicit PermissionRoute guard')
+assert.equal(matches.length,34,'Exactly 34 routes must have an explicit PermissionRoute guard')
 assert.equal(actualRoutes,matches.length+1,'Only the not-found screen may be unguarded')
 assert.ok(app.includes('<Route path="*" element={<div className="page"><section className="panel"><h1>ページが見つかりません</h1>'), 'The fallback must not expose a business screen')
-assert.equal(Object.keys(expected).length,33)
+assert.equal(Object.keys(expected).length,34)
 const encountered=new Set()
 for(const [,url,permission,component] of matches){
  assert.ok(Object.hasOwn(expected,url),'Unexpected route '+url)
@@ -60,7 +61,9 @@ for(const [,url,permission,component] of matches){
   assert.ok(app.includes(declaration),'Missing lazy loading for '+component)
  }
 }
-assert.equal(encountered.size,33)
+assert.equal(encountered.size,34)
+assert.equal([...app.matchAll(/商品価格表(?:<\/span><ChevronRight size=\{18\}\/>)?<\/NavLink><NavLink to="\/wholesale-catalog">/g)].length,2,
+ 'The desktop and mobile menus must both place the catalog immediately below the price list')
 assert.ok(app.includes("if (!SHARED_MEDIA_ENABLED || !mediaAllowed) return <PendingApprovalScreen session={session}/>"),
  'Unapproved viewer should remain restricted to the pending approval UI')
-console.log('PASS 33 guarded routes, expected permissions, valid page imports, pending-account gate')
+console.log('PASS 34 guarded routes, expected permissions, valid page imports, pending-account gate')
