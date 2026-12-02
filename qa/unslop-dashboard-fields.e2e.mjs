@@ -18,6 +18,8 @@ async function withScreen(browser, width, query, test) {
     return route.abort()
   })
   const page = await context.newPage()
+  // Tokyo is already on the next calendar day while the runner is still on UTC.
+  await page.clock.setFixedTime(new Date('2026-12-02T19:42:00Z'))
   page.on('pageerror', error => failures.push(error.message))
   try {
     await page.goto(origin + '/qa/index.html?screen=' + query, { waitUntil: 'networkidle' })
