@@ -3,8 +3,9 @@
 const clone=<T,>(x:T):T=>JSON.parse(JSON.stringify(x))
 const day=(delta:number)=>{
  const now=new Date()
- const dt=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+delta))
- return dt.toISOString().slice(0,10)
+ now.setDate(now.getDate()+delta)
+ const pad=(value:number)=>String(value).padStart(2,'0')
+ return `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`
 }
 const tasks:any[]=[
  {id:'qa-home-overdue',title:'架空の圃場点検',status:'TODO',category:'GENERAL',

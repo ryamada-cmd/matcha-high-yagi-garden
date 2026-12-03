@@ -17,6 +17,7 @@ import {BrowserRouter, Routes, Route} from 'react-router-dom';
 import HarvestProcessingPage from '../src/pages/HarvestProcessingPage';
 import InventoryPage from '../src/pages/InventoryPage';
 import PriceListPage from '../src/pages/PriceListPage';
+import WholesaleCatalogPage from '../src/pages/WholesaleCatalogPage';
 import ProductMasterPage from '../src/pages/ProductMasterPage';
 import FertilizerMasterPage from '../src/pages/FertilizerMasterPage';
 import CalendarPage from '../src/pages/CalendarPage';
@@ -87,7 +88,7 @@ import '../src/astryx-ui.css';
 import './fixture.css';
 
 const screen=new URLSearchParams(window.location.search).get('screen')||'harvest';
-const Screen=screen==='sprays'?SprayPage:screen==='fields'?FieldsPage:screen==='dossier'?FieldDossierPage:screen==='plans'?PlansPage:screen==='pesticides'?PesticideCatalogPage:screen==='fertilizer-applications'?FertilizerApplicationPage:screen==='fertilizer-inventory'?FertilizerInventoryPage:screen==='fertilizer-plans'?FertilizerPlansPage:screen==='tea-inventory'?TeaInventoryPage:screen==='tea-procurement'?TeaProcurementPage:screen==='production'?ProductionPage:screen==='packaging'?ProductPackagingPage:screen==='dashboard'?HomeDashboardPage:screen==='storage'?StoragePage:screen==='library'?LibraryPage:screen==='settings'?SettingsPage:screen==='manual'?ManualPage:screen==='sales'?SalesPage:screen==='costing'?CostingPage:screen==='inventory'?InventoryPage:screen==='prices'?PriceListPage:screen==='products'?ProductMasterPage:screen==='fertilizers'?FertilizerMasterPage:screen==='calendar'?CalendarPage:screen==='documents'?DocumentsPage:screen==='crm'?CrmPage:screen==='equipment'?EquipmentPage:screen==='vendor-invoices'?VendorInvoicesPage:screen==='daily-reports'?DailyReportsPage:screen==='expenses'?ExpenseClaimsPage:screen==='spray-history'?SprayHistoryPage:screen==='fertilizer-history'?FertilizerHistoryPage:HarvestProcessingPage;
+const Screen=screen==='sprays'?SprayPage:screen==='fields'?FieldsPage:screen==='dossier'?FieldDossierPage:screen==='plans'?PlansPage:screen==='pesticides'?PesticideCatalogPage:screen==='fertilizer-applications'?FertilizerApplicationPage:screen==='fertilizer-inventory'?FertilizerInventoryPage:screen==='fertilizer-plans'?FertilizerPlansPage:screen==='tea-inventory'?TeaInventoryPage:screen==='tea-procurement'?TeaProcurementPage:screen==='production'?ProductionPage:screen==='packaging'?ProductPackagingPage:screen==='dashboard'?HomeDashboardPage:screen==='storage'?StoragePage:screen==='library'?LibraryPage:screen==='settings'?SettingsPage:screen==='manual'?ManualPage:screen==='sales'?SalesPage:screen==='costing'?CostingPage:screen==='inventory'?InventoryPage:screen==='prices'?PriceListPage:screen==='wholesale-catalog'?WholesaleCatalogPage:screen==='products'?ProductMasterPage:screen==='fertilizers'?FertilizerMasterPage:screen==='calendar'?CalendarPage:screen==='documents'?DocumentsPage:screen==='crm'?CrmPage:screen==='equipment'?EquipmentPage:screen==='vendor-invoices'?VendorInvoicesPage:screen==='daily-reports'?DailyReportsPage:screen==='expenses'?ExpenseClaimsPage:screen==='spray-history'?SprayHistoryPage:screen==='fertilizer-history'?FertilizerHistoryPage:HarvestProcessingPage;
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
  <BrowserRouter>

@@ -24,6 +24,7 @@ export default defineConfig({
     const harvest=page.endsWith('/src/pages/HarvestProcessingPage.tsx');
     const inventory=page.endsWith('/src/pages/InventoryPage.tsx');
     const prices=page.endsWith('/src/pages/PriceListPage.tsx');
+    if(page.includes('/src/')&&source.endsWith('/lib/wholesaleCatalog'))return path.join(root,'qa/mockWholesaleCatalog.ts');
     const products=page.endsWith('/src/pages/ProductMasterPage.tsx');
     const fertilizer=page.endsWith('/src/pages/FertilizerMasterPage.tsx');
     const calendar=page.endsWith('/src/pages/CalendarPage.tsx');

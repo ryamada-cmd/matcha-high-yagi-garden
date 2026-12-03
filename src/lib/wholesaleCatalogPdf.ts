@@ -1,0 +1,263 @@
+import { jsPDF } from 'jspdf'
+import { capacityLabel, formatPrice, tasteAxes, tastePoint, type BuyerProduct, type Language, type SettingsCopy } from './wholesaleCatalogModel'
+
+type CatalogPdf = {
+  products: BuyerProduct[]
+  info: SettingsCopy
+  language: Language
+  showPrices: boolean
+  validUntil: string
+  readPhoto: (path: string) => Promise<Blob>
+}
+
+const width = 794
+const height = 1123
+const margin = 50
+const end = 1050
+const ink = '#17382b'
+const text = '#26342c'
+const muted = '#536258'
+const rule = '#cdd9cf'
+const serif = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif'
+const sans = '"Hiragino Sans","Yu Gothic","Meiryo","Noto Sans CJK JP",sans-serif'
+
+function lineWrap(ctx: CanvasRenderingContext2D, value: string, maxWidth: number) {
+  return value.split(/\r?\n/).flatMap(paragraph => {
+    const lines: string[] = []
+    let line = ''
+    for (const segment of paragraph.match(/[^\s\u3000-\u9fff\uf900-\ufaff\uff00-\uffef]+|./gu) || []) {
+      if (line && ctx.measureText(line + segment).width > maxWidth) {
+        lines.push(line.trimEnd())
+        line = ''
+      }
+      if (ctx.measureText(segment).width > maxWidth) {
+        for (const char of segment) {
+          if (ctx.measureText(line + char).width > maxWidth) {
+            lines.push(line)
+            line = ''
+          }
+          line += char
+        }
+      } else {
+        line += line ? segment : segment.trimStart()
+      }
+    }
+    return [...lines, line.trimEnd()]
+  })
+}
+
+function chart(ctx: CanvasRenderingContext2D, product: BuyerProduct, x: number, y: number, lang: Language) {
+  if (product.taste.every(score => score === null)) return
+  const radius = 37
+  ctx.save()
+  ctx.translate(x, y)
+  function polygon(scores: number[]) {
+    ctx.beginPath()
+    scores.forEach((score, index) => {
+      const [px, py] = tastePoint(index, score, radius)
+      if (index === 0) ctx.moveTo(px, py)
+      else ctx.lineTo(px, py)
+    })
+    ctx.closePath()
+  }
+  ctx.strokeStyle = rule
+  for (let score = 1; score <= 5; score++) {
+    polygon(Array<number>(6).fill(score))
+    ctx.stroke()
+  }
+  if (product.taste.every((score): score is number => score !== null)) {
+    polygon(product.taste)
+    ctx.fillStyle = '#dce9da'
+    ctx.fill()
+    ctx.strokeStyle = '#416f52'
+    ctx.stroke()
+  }
+  ctx.font = `10px ${sans}`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  tasteAxes.forEach((axis, index) => {
+    const [px, py] = tastePoint(index, 5, radius + 12)
+    ctx.textAlign = px > 2 ? 'left' : px < -2 ? 'right' : 'center'
+    const score = product.taste[index]
+    ctx.fillStyle = ink
+    ctx.fillText(`${axis[lang === 'ja' ? 0 : 1]}${score === null ? ' –' : ` ${score}`}`, px, py)
+    if (score !== null) {
+      const [sx, sy] = tastePoint(index, score, radius)
+      ctx.beginPath()
+      ctx.arc(sx, sy, 2.5, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  })
+  ctx.restore()
+}
+
+export async function createCatalogPdf(input: CatalogPdf) {
+  const { products, info, language, showPrices, validUntil, readPhoto } = input
+  if (!products.length) throw new Error('PDFに入れる商品を選んでください。')
+  const ja = language === 'ja'
+  const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true })
+  const canvas = document.createElement('canvas')
+  const scale = 2.5
+  canvas.width = Math.ceil(width * scale)
+  canvas.height = Math.ceil(height * scale)
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('PDFを描画できませんでした。')
+  ctx.scale(canvas.width / width, canvas.height / height)
+  const draw = ctx
+  const defaultTitle = ja ? '業務用商品カタログ' : 'Wholesale Tea Catalogue'
+  const company = (info.company || (ja ? '五代目 八木一兵衛' : 'Yagi Ichibei, Fifth Generation')).replace(/\s+/g, ' ').trim()
+  const title = (info.title || defaultTitle).replace(/\s+/g, ' ').trim()
+  const validLabel = ja ? '価格有効期限' : 'Prices valid until'
+  const pageWidth = pdf.internal.pageSize.getWidth()
+  const pageHeight = pdf.internal.pageSize.getHeight()
+  let y = 0
+  let pages = 0
+  const logo = new Image()
+  logo.src = `${import.meta.env.BASE_URL}yagi-ichibei-logo.svg`
+
+  function paragraph(value: string, x: number, top: number, maxWidth: number, size: number, leading: number, color: string, font = sans) {
+    draw.font = `${size}px ${font}`
+    draw.fillStyle = color
+    const lines = lineWrap(draw, value, maxWidth)
+    lines.forEach((line, index) => draw.fillText(line, x, top + index * leading))
+    return lines.length * leading
+  }
+  function divider(top: number) {
+    draw.fillStyle = rule
+    draw.fillRect(margin, top, width - 2 * margin, 1)
+  }
+  function finishPage() {
+    if (pages > 1) pdf.addPage()
+    divider(end + 16)
+    pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, pageWidth, pageHeight, `catalog-page-${pages}`, 'FAST')
+  }
+  function startPage() {
+    if (pages) finishPage()
+    pages++
+    draw.fillStyle = '#ffffff'
+    draw.fillRect(0, 0, width, height)
+    draw.fillStyle = ink
+    draw.fillRect(0, 0, width, 10)
+    y = 52
+    if (pages === 1 && logo.naturalWidth) {
+      const logoWidth = 132
+      const logoHeight = logoWidth * logo.naturalHeight / logo.naturalWidth
+      draw.drawImage(logo, width - margin - logoWidth, y - 18, logoWidth, logoHeight)
+    }
+    y += paragraph(company, margin, y, width - 2 * margin - (pages === 1 ? 152 : 0), 15, 22, ink)
+    y += paragraph(pages === 1 ? title : defaultTitle, margin, y + 16, width - 2 * margin - (pages === 1 ? 152 : 0), pages === 1 ? 31 : 21, 37, ink, serif)
+    y += 12
+    if (showPrices && validUntil) y += paragraph(`${validLabel}  ${validUntil}`, margin, y, width-2*margin, 13, 20, muted)
+    if (pages === 1) {
+      for (const item of [info.address, info.contact]) {
+        if (item) y += paragraph(item.replace(/[\r\n]+/g, '  '), margin, y, width - 2 * margin, 13, 20, muted)
+      }
+    }
+    divider(y)
+    y += 30
+  }
+
+  try {
+    await Promise.all([document.fonts?.ready, logo.decode().catch(() => undefined)])
+    startPage()
+    for (const product of products) {
+      if (y + 274 > end) startPage()
+      const top = y
+      const hasVisual = Boolean(product.photoPath || product.taste.some(score => score !== null))
+      let visualBottom = top
+      if (hasVisual && product.photoPath) {
+        const url = URL.createObjectURL(await readPhoto(product.photoPath))
+        try {
+          const image = new Image()
+          image.src = url
+          await image.decode()
+          const ratio = Math.min(182 / image.naturalWidth, 136 / image.naturalHeight)
+          const w = image.naturalWidth * ratio
+          const h = image.naturalHeight * ratio
+          draw.drawImage(image, margin + (182 - w) / 2, visualBottom, w, h)
+          visualBottom += h + 12
+        } catch {
+          throw new Error(`${product.name} の商品写真をPDFに読み込めませんでした。`)
+        } finally {
+          URL.revokeObjectURL(url)
+        }
+      }
+      if (hasVisual && product.taste.some(score => score !== null)) {
+        chart(draw, product, margin + 92, visualBottom + 54, language)
+        visualBottom += 108
+      }
+      let x = hasVisual ? margin + 210 : margin
+      let available = width - margin - x
+      function keepLine() {
+        if (y + 24 <= end) return
+        startPage()
+        x = margin
+        available = width - margin * 2
+        y += paragraph(ja ? '前ページからの続き' : 'Continued', x, y, available, 13, 22, muted)
+      }
+      function details(value: string, fontSize: number, leading: number, color: string, font = sans) {
+        draw.font = `${fontSize}px ${font}`
+        for (const line of lineWrap(draw, value, available)) {
+          keepLine()
+          draw.font = `${fontSize}px ${font}`
+          draw.fillStyle = color
+          draw.fillText(line, x, y)
+          y += leading
+        }
+      }
+      details(product.name, 25, 32, ink, serif)
+      y += 4
+      for (const [label, value] of product.details) details(`${label}  ${value}`, 14, 21, text)
+      if (product.note) {
+        y += 4
+        details(product.note, 14, 21, text)
+      }
+      y += 8
+      if (product.variants.length && !showPrices) {
+        details(`${ja ? '容量' : 'Sizes'}  ${[...new Set(product.variants.map(capacityLabel))].join(' / ')}`, 14, 21, muted)
+      } else if (showPrices) {
+        details(ja ? '容量別卸価格' : 'Wholesale prices by size', 14, 22, ink)
+        if (!product.variants.length) details(formatPrice(null, language), 14, 22, muted)
+        for (const variant of product.variants) {
+          keepLine()
+          draw.font = `14px ${sans}`
+          draw.fillStyle = text
+          draw.fillText(capacityLabel(variant), x, y)
+          draw.textAlign = 'right'
+          draw.fillText(formatPrice(variant.price, language), width - margin, y)
+          draw.textAlign = 'start'
+          y += 23
+        }
+      }
+      if (y >= top) y = Math.max(y, visualBottom)
+      y += 8
+      if (y + 28 <= end) divider(y)
+      y += 28
+    }
+    const notes = [info.sample, info.footnote].filter(Boolean) as string[]
+    if (notes.length) {
+      if (y + 110 > end) startPage()
+      for (const note of notes) {
+        draw.font = `13px ${sans}`
+        for (const line of lineWrap(draw, note, width - 2 * margin)) {
+          if (y + 24 > end) startPage()
+          y += paragraph(line, margin, y, width - 2 * margin, 13, 20, muted)
+        }
+        y += 12
+      }
+    }
+    finishPage()
+    for (let page = 1; page <= pages; page++) {
+      pdf.setPage(page)
+      pdf.setFont('helvetica', 'normal')
+      pdf.setFontSize(9)
+      pdf.setTextColor(72, 91, 79)
+      pdf.text(`${page} / ${pages}`, pageWidth - 13, pageHeight - 8, { align: 'right' })
+    }
+    pdf.setProperties({ title: ja ? 'Wholesale Tea Catalogue (JA)' : defaultTitle, subject: 'Yagi Ichibei' })
+    return pdf.output('blob')
+  } finally {
+    canvas.width = 0
+    canvas.height = 0
+  }
+}
