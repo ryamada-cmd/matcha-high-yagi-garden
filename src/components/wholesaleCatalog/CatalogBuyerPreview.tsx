@@ -101,11 +101,21 @@ export function CatalogBuyerPreview({ products, filtered, settings, onClose }: {
           </div>}
           <div>
             <h3>{product.name}</h3>
-            <dl className="catalog-details">{product.details.map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
-            {showPrices ? <ul className="catalog-prices">
-              {product.variants.map(variant => <li key={variant.id}>{capacityLabel(variant)}<b>{formatPrice(variant.price, language)}</b></li>)}
-              {!product.variants.length && <li>{formatPrice(null, language)}</li>}
-            </ul> : !!product.variants.length && <p>{[...new Set(product.variants.map(capacityLabel))].join(' / ')}</p>}
+            <dl className="catalog-details catalog-buyer-details">
+              {product.details.map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}
+              {!showPrices && !!product.variants.length && <div>
+                <dt>{ja ? '容量' : 'Sizes'}</dt><dd>{[...new Set(product.variants.map(capacityLabel))].join(' / ')}</dd>
+              </div>}
+            </dl>
+            {showPrices && <div className="catalog-buyer-price">
+              <h4>{ja ? '容量別卸価格' : 'Wholesale prices by size'}</h4>
+              <ul className="catalog-prices">
+                {product.variants.map(variant => <li key={variant.id}>
+                  <span>{capacityLabel(variant)}</span><b>{formatPrice(variant.price, language)}</b>
+                </li>)}
+                {!product.variants.length && <li className="catalog-buyer-inquiry"><b>{formatPrice(null, language)}</b></li>}
+              </ul>
+            </div>}
             {product.note && <p>{product.note}</p>}
           </div>
         </article>)}

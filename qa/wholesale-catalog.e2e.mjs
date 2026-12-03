@@ -94,6 +94,19 @@ for (const engine of engines) {
     const preview = page.getByRole('dialog')
     await preview.getByText('価格有効期限 2027-05-31').waitFor()
     assert.equal(await preview.getByText('HIDDEN-PRODUCT').count(),0)
+    for (const width of [320,390,1280]) {
+      await page.setViewportSize({ width, height:844 })
+      const rows = await preview.locator('.catalog-buyer-details').first().locator(':scope > div').evaluateAll(items =>
+        items.map(row => {
+          const label = row.querySelector('dt').getBoundingClientRect()
+          const value = row.querySelector('dd').getBoundingClientRect()
+          return { labelX: label.x, labelEnd: label.right, valueX: value.x, rule: getComputedStyle(row).borderBottomWidth }
+        }))
+      assert.ok(rows.length >= 2)
+      assert.ok(rows.every(row => row.labelX === rows[0].labelX && row.valueX === rows[0].valueX
+        && row.valueX - row.labelEnd >= 8 && row.rule === '1px'), `Catalog rows should align at ${width}px`)
+    }
+    await page.setViewportSize({width:390,height:844})
     await preview.getByLabel('出力する商品',{exact:true}).selectOption('selected')
     await preview.getByRole('group',{name:'出力する商品を選択'}).getByRole('checkbox',{name:'京都 ほうじ茶'}).uncheck()
     await preview.getByText('1件を出力').waitFor()
@@ -127,6 +140,10 @@ for (const engine of engines) {
     await preview.getByLabel('卸価格を表示する').uncheck()
     await preview.getByRole('heading',{name:'Uji Okumidori Matcha'}).waitFor()
     assert.equal(await preview.getByText('JPY 30,000').count(),0)
+    assert.equal(await preview.getByRole('heading',{name:'Wholesale prices by size'}).count(),0)
+    const longLead = preview.getByText(/Usually ships within five business days/)
+    const valueBox = await longLead.boundingBox()
+    assert.ok(valueBox && valueBox.height > 40, 'Long English text wraps within the value column')
     assert.equal(await pdf(`catalog-sample-en-${engine}.pdf`),1)
 
     await open('&many=1&viewOnly=1')
