@@ -104,6 +104,28 @@
 .catalog-buyer-product { display: flex; align-items: flex-start; gap: 16px; padding-block: 16px; border-bottom: 1px solid var(--catalog-border); }
 .catalog-buyer-product > :last-child { flex: 1; min-width: 0; }
 .catalog-buyer-visual { flex: 0 1 min(35%,216px); min-width: 0; }
+.catalog-buyer-details { gap: 0; }
+.catalog-buyer-details:empty { display: none; }
+.catalog-buyer-details:not(:empty) { border-block-start: 1px solid var(--catalog-border); }
+.catalog-buyer-details > div {
+  grid-template-columns: min(35%, 8rem) minmax(0, 1fr);
+  gap: 12px;
+  border-block-end: 1px solid var(--catalog-border);
+  padding-block: 6px;
+}
+.catalog-buyer-details dd { color: var(--catalog-ink); overflow-wrap: anywhere; }
+.catalog-buyer-price { margin-block-start: 16px; font-size: .875rem; }
+.catalog-buyer-price h4 {
+  margin: 0;
+  padding: 6px 12px;
+  color: var(--catalog-accent);
+  background: var(--catalog-wash);
+  font: inherit;
+  font-weight: 600;
+}
+.catalog-buyer-price li { padding-inline: 12px; }
+.catalog-buyer-price .catalog-buyer-inquiry { justify-content: flex-end; }
+
 
 .catalog-filter-toggle, .catalog-narrow-edit { display: none; }
 

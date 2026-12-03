@@ -18,6 +18,8 @@ const ink = '#17382b'
 const text = '#26342c'
 const muted = '#536258'
 const rule = '#cdd9cf'
+const detailRule = '#dfe6df'
+const priceTint = '#eff4ee'
 const serif = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif'
 const sans = '"Hiragino Sans","Yu Gothic","Meiryo","Noto Sans CJK JP",sans-serif'
 
@@ -163,6 +165,7 @@ export async function createCatalogPdf(input: CatalogPdf) {
     for (const product of products) {
       if (y + 274 > end) startPage()
       const top = y
+      const productPage = pages
       const hasVisual = Boolean(product.photoPath || product.taste.some(score => score !== null))
       let visualBottom = top
       if (hasVisual && product.photoPath) {
@@ -188,8 +191,8 @@ export async function createCatalogPdf(input: CatalogPdf) {
       }
       let x = hasVisual ? margin + 210 : margin
       let available = width - margin - x
-      function keepLine() {
-        if (y + 24 <= end) return
+      function keepSpace(required = 24) {
+        if (y + required <= end) return
         startPage()
         x = margin
         available = width - margin * 2
@@ -198,38 +201,82 @@ export async function createCatalogPdf(input: CatalogPdf) {
       function details(value: string, fontSize: number, leading: number, color: string, font = sans) {
         draw.font = `${fontSize}px ${font}`
         for (const line of lineWrap(draw, value, available)) {
-          keepLine()
+          keepSpace()
           draw.font = `${fontSize}px ${font}`
           draw.fillStyle = color
           draw.fillText(line, x, y)
           y += leading
         }
       }
-      details(product.name, 25, 32, ink, serif)
-      y += 4
-      for (const [label, value] of product.details) details(`${label}  ${value}`, 14, 21, text)
-      if (product.note) {
+      function detailRow(label: string, value: string) {
+        const columnOffset = 132
+        const leading = 20
+        draw.font = `13px ${sans}`
+        const labels = lineWrap(draw, label, columnOffset - 16)
+        draw.font = `14px ${sans}`
+        const values = lineWrap(draw, value, available - columnOffset)
+        const lines = Math.max(labels.length, values.length)
+        const rowHeight = lines * leading + 8
+
+        // Keep typical rows together. A very long value can continue across pages
+        // without repeating its label or changing the value column.
+        keepSpace(rowHeight <= 300 ? rowHeight : leading + 8)
+        draw.fillStyle = detailRule
+        draw.fillRect(x, y, available, 1)
         y += 4
-        details(product.note, 14, 21, text)
-      }
-      y += 8
-      if (product.variants.length && !showPrices) {
-        details(`${ja ? '容量' : 'Sizes'}  ${[...new Set(product.variants.map(capacityLabel))].join(' / ')}`, 14, 21, muted)
-      } else if (showPrices) {
-        details(ja ? '容量別卸価格' : 'Wholesale prices by size', 14, 22, ink)
-        if (!product.variants.length) details(formatPrice(null, language), 14, 22, muted)
-        for (const variant of product.variants) {
-          keepLine()
+        for (let index = 0; index < lines; index++) {
+          keepSpace(leading + 4)
+          draw.font = `13px ${sans}`
+          draw.fillStyle = muted
+          if (labels[index]) draw.fillText(labels[index], x, y + 14)
           draw.font = `14px ${sans}`
           draw.fillStyle = text
-          draw.fillText(capacityLabel(variant), x, y)
+          if (values[index]) draw.fillText(values[index], x + columnOffset, y + 14)
+          y += leading
+        }
+        y += 4
+        draw.fillStyle = detailRule
+        draw.fillRect(x, y, available, 1)
+      }
+
+      details(product.name, 25, 32, ink, serif)
+      y += 4
+      for (const [label, value] of product.details) detailRow(label, value)
+      if (product.note) {
+        y += 16
+        details(product.note, 14, 21, text)
+      }
+      if (product.variants.length && !showPrices) {
+        y += 8
+        detailRow(ja ? '容量' : 'Sizes', [...new Set(product.variants.map(capacityLabel))].join(' / '))
+      } else if (showPrices) {
+        y += 16
+        keepSpace(60)
+        draw.fillStyle = priceTint
+        draw.fillRect(x, y, available, 28)
+        draw.font = `600 13px ${sans}`
+        draw.fillStyle = ink
+        draw.fillText(ja ? '容量別卸価格' : 'Wholesale prices by size', x + 12, y + 18)
+        y += 28
+        const prices = product.variants.length
+          ? product.variants.map(variant => [capacityLabel(variant), formatPrice(variant.price, language)])
+          : [['', formatPrice(null, language)]]
+        for (const [capacity, price] of prices) {
+          keepSpace(32)
+          draw.font = `14px ${sans}`
+          draw.fillStyle = text
+          draw.fillText(capacity, x + 12, y + 21)
+          draw.font = `600 14px ${sans}`
+          draw.fillStyle = ink
           draw.textAlign = 'right'
-          draw.fillText(formatPrice(variant.price, language), width - margin, y)
+          draw.fillText(price, width - margin - 12, y + 21)
           draw.textAlign = 'start'
-          y += 23
+          y += 32
+          draw.fillStyle = detailRule
+          draw.fillRect(x, y, available, 1)
         }
       }
-      if (y >= top) y = Math.max(y, visualBottom)
+      if (pages === productPage) y = Math.max(y, visualBottom)
       y += 8
       if (y + 28 <= end) divider(y)
       y += 28

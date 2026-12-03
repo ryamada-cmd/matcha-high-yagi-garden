@@ -21,7 +21,7 @@ let products: CatalogProduct[] = [
     cultivar: 'おくみどり', origin: '京都府井手町', harvest: '一番茶', brand_group: '自園', origin_type: 'single',
     taste: [5,2,2,4,4,5], photo_path: 'fixture/matcha.jpg', moq: '100 g', lead_time: '5営業日',
     copy_en: { name: 'Uji Okumidori Matcha', category: 'Matcha', cultivar: 'Okumidori', origin: 'Ide, Kyoto',
-      harvest: 'First harvest', brand_group: 'Estate grown', moq: '100 g', lead_time: '5 business days' } },
+      harvest: 'First harvest', brand_group: 'Estate grown', moq: '100 g', lead_time: 'Usually ships within five business days after confirmation. Allow additional time for overseas orders.' } },
   { ...emptyDraft, id: 'catalog-hoji', updated_at: 'fixture', master_active: true, product_name: choices[2].name, category: 'ほうじ茶',
     primary_product_id: choices[2].id, sku_ids: ['b-100'], variants: [choices[2]], listed: true,
     origin: '京都府', harvest: '秋番茶', brand_group: '業務用', origin_type: 'blend', taste: [null,1,null,5,null,3],
