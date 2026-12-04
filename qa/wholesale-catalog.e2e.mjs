@@ -11,7 +11,7 @@ await mkdir(out, { recursive: true })
 for (const engine of engines) {
   const browser = await (engine === 'chromium' ? chromium : webkit).launch({ args: engine === 'chromium' ? chromiumArgs : [] })
   // A renderer may require a fresh browser after each context in single-process mode.
-  const context = await browser.newContext({ acceptDownloads: true, locale: 'ja-JP' })
+  const context = await browser.newContext({ acceptDownloads: true, locale: 'ja-JP', reducedMotion: 'reduce' })
   try {
     const page = await context.newPage()
     const errors = []
@@ -95,17 +95,20 @@ for (const engine of engines) {
     const preview = page.getByRole('dialog')
     await preview.getByText('価格有効期限 2027-05-31').waitFor()
     assert.equal(await preview.getByText('HIDDEN-PRODUCT').count(),0)
+    const detailRows = preview.locator('.catalog-buyer-details').first().locator(':scope > div')
+    await detailRows.first().waitFor({ state: 'visible' })
     for (const width of [320,390,1280]) {
       await page.setViewportSize({ width, height:844 })
-      const rows = await preview.locator('.catalog-buyer-details').first().locator(':scope > div').evaluateAll(items =>
+      const rows = await detailRows.evaluateAll(items =>
         items.map(row => {
-          const label = row.querySelector('dt').getBoundingClientRect()
-          const value = row.querySelector('dd').getBoundingClientRect()
-          return { labelX: label.x, labelEnd: label.right, valueX: value.x, rule: getComputedStyle(row).borderBottomWidth }
+          const label = row.querySelector('dt')
+          const value = row.querySelector('dd')
+          return { labelX: label.offsetLeft, labelEnd: label.offsetLeft + label.offsetWidth,
+            valueX: value.offsetLeft, rule: getComputedStyle(row).borderBottomWidth }
         }))
       assert.ok(rows.length >= 2)
       assert.ok(rows.every(row => row.labelX === rows[0].labelX && row.valueX === rows[0].valueX
-        && row.valueX - row.labelEnd >= 8 && row.rule === '1px'), `Catalog rows should align at ${width}px`)
+        && row.valueX - row.labelEnd >= 8 && row.rule === '1px'), `Catalog rows should align at ${width}px: ${JSON.stringify(rows)}`)
     }
     await page.setViewportSize({width:390,height:844})
     await preview.getByLabel('出力する商品',{exact:true}).selectOption('selected')
