@@ -1,7 +1,8 @@
 export const tasteAxes = [
   ['旨み', 'Umami'], ['渋み', 'Astringency'], ['苦味', 'Bitterness'],
-  ['香り', 'Aroma'], ['爽やかさ', 'Freshness'], ['コク', 'Body'],
+  ['香り', 'Aroma'], ['爽やかさ', 'Freshness'], ['甘み', 'Sweetness'],
 ] as const
+export const sweetnessAxis = tasteAxes.length - 1
 
 export const productLabels = {
   name: ['商品名', 'Product name'],
@@ -43,6 +44,7 @@ export type CatalogDraft = Record<ProductMetadata, string> & {
   copy_en: Partial<Record<ProductCopyKey, string>>
   origin_type: '' | 'single' | 'blend'
   taste: (number | null)[]
+  sweetness?: number | null
   photo_path: string | null
   listed: boolean
   display_order: number
@@ -68,7 +70,7 @@ export type CatalogData = { products: CatalogProduct[]; settings: CatalogSetting
 
 export const emptyDraft: CatalogDraft = {
   primary_product_id: '', cultivar: '', origin: '', harvest: '', brand_group: '', origin_type: '',
-  moq: '', lead_time: '', public_note: '', copy_en: {}, taste: tasteAxes.map(() => null),
+  moq: '', lead_time: '', public_note: '', copy_en: {}, taste: tasteAxes.map(() => null), sweetness: null,
   photo_path: null, listed: false, display_order: 0, sku_ids: [],
 }
 
@@ -135,6 +137,10 @@ export function filterProducts(products: CatalogProduct[], filters: Filters) {
   })
 }
 
+export function catalogTaste(product: Pick<CatalogDraft, 'taste' | 'sweetness'>) {
+  return tasteAxes.map((_, index) => index === sweetnessAxis ? product.sweetness ?? null : product.taste[index] ?? null)
+}
+
 export function tastePoint(index: number, score: number, radius: number) {
   const angle = Math.PI * (index / 3 - 0.5)
   return [Math.cos(angle) * radius * score / 5, Math.sin(angle) * radius * score / 5] as const
@@ -168,7 +174,7 @@ export function buyerProduct(product: CatalogProduct, lang: Language, showPrices
     photoPath: product.photo_path,
     details: details.filter(([, value]) => Boolean(value)),
     note: copy('public_note', product.public_note),
-    taste: product.taste,
+    taste: catalogTaste(product),
     variants: [...product.variants].sort((a,b) => (weightGrams(a) ?? Infinity) - (weightGrams(b) ?? Infinity))
       .map(({ id, amount, unit, price }) => ({ id, amount, unit, price: showPrices ? price : null })),
   }

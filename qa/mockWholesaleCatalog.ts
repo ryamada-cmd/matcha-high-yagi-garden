@@ -9,7 +9,7 @@ const choices: CatalogVariant[] = [
   { id: 'c-kg', amount: 1, unit: 'kg', name: '京都 煎茶', sku: 'QA-SENCHA-1K', package: 'アルミ袋', price: 9800 },
 ]
 const settings: CatalogSettings = {
-  ja: { title: '業務用商品カタログ', company: '五代目 八木一兵衛', address: '京都府綴喜郡井手町（検証用表記）',
+  ja: { title: '商品カタログ', company: '五代目 八木一兵衛', address: '京都府綴喜郡井手町（検証用表記）',
     contact: 'catalog@example.invalid', sample: 'サンプルの容量と送料はお問い合わせください。', footnote: '検証用の架空データです。商談には使用できません。' },
   en: { title: 'Wholesale Tea Catalogue', company: 'Yagi Ichibei, Fifth Generation', address: 'Ide, Kyoto, Japan (sample address)',
     contact: 'catalog@example.invalid', sample: 'Please enquire about sample sizes and shipping.', footnote: 'Sample data for testing. Not for commercial use.' },
@@ -19,7 +19,7 @@ let products: CatalogProduct[] = [
   { ...emptyDraft, id: 'catalog-matcha', updated_at: 'fixture', master_active: true, product_name: choices[0].name, category: '抹茶',
     primary_product_id: choices[0].id, sku_ids: ['a-100','a-kg'], variants: choices.slice(0,2), listed: true,
     cultivar: 'おくみどり', origin: '京都府井手町', harvest: '一番茶', brand_group: '自園', origin_type: 'single',
-    taste: [5,2,2,4,4,5], photo_path: 'fixture/matcha.jpg', moq: '100 g', lead_time: '5営業日',
+    taste: [5,2,2,4,4,5], sweetness: 4, photo_path: 'fixture/matcha.jpg', moq: '100 g', lead_time: '5営業日',
     copy_en: { name: 'Uji Okumidori Matcha', category: 'Matcha', cultivar: 'Okumidori', origin: 'Ide, Kyoto',
       harvest: 'First harvest', brand_group: 'Estate grown', moq: '100 g', lead_time: 'Usually ships within five business days after confirmation. Allow additional time for overseas orders.' } },
   { ...emptyDraft, id: 'catalog-hoji', updated_at: 'fixture', master_active: true, product_name: choices[2].name, category: 'ほうじ茶',
@@ -32,7 +32,7 @@ let products: CatalogProduct[] = [
 ]
 if (testingMany) products.push(...Array.from({ length: 15 }, (_, index): CatalogProduct => ({
   ...products[0], id: `catalog-${index+4}`, product_name: `検証用 抹茶 ${index+4}`, display_order: index+1,
-  taste: emptyDraft.taste, photo_path: null, copy_en: { name: `Sample Matcha ${index+4}`, category: 'Matcha' },
+  taste: emptyDraft.taste, sweetness: null, photo_path: null, copy_en: { name: `Sample Matcha ${index+4}`, category: 'Matcha' },
 })))
 
 export async function loadCatalog() {

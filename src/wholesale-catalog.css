@@ -100,6 +100,7 @@
 .catalog-buyer-sheet { background: #fff; border: 1px solid var(--catalog-border); border-top: 4px solid var(--catalog-accent); padding: 16px; }
 .catalog-buyer-sheet > header { border-bottom: 1px solid var(--catalog-border); padding-bottom: 12px; }
 .catalog-buyer-sheet :is(h2,h3) { font-weight: 600; color: var(--catalog-accent); margin: 0 0 8px; }
+.catalog-buyer-product h3 { display: flex; align-items: center; min-block-size: 48px; }
 .catalog-buyer-sheet p { margin-block: 8px; white-space: pre-wrap; }
 .catalog-buyer-product { display: flex; align-items: flex-start; gap: 16px; padding-block: 16px; border-bottom: 1px solid var(--catalog-border); }
 .catalog-buyer-product > :last-child { flex: 1; min-width: 0; }

@@ -60,6 +60,7 @@ for (const engine of engines) {
     await dialog.getByRole('checkbox',{name:/QA-SENCHA/}).check()
     await dialog.getByLabel('品種',{exact:true}).fill('検証用新規品種')
     await dialog.getByLabel('旨み',{exact:true}).selectOption('4')
+    await dialog.getByLabel('甘み',{exact:true}).selectOption('3')
     const jpeg = await page.evaluate(() => {
       const canvas = document.createElement('canvas')
       canvas.width = canvas.height = 16
@@ -153,7 +154,17 @@ for (const engine of engines) {
     assert.equal(await page.getByRole('article').count(),17)
     await page.getByRole('button',{name:'バイヤー向けプレビュー'}).click()
     await preview.getByText('17件を出力').waitFor()
-    assert.ok(await pdf(`catalog-17-products-${engine}.pdf`) > 1)
+    await page.evaluate(() => {
+      window.catalogPdfTitles = []
+      const fillText = CanvasRenderingContext2D.prototype.fillText
+      CanvasRenderingContext2D.prototype.fillText = function (value, ...args) {
+        if (value === '商品カタログ' || value === '業務用商品カタログ') window.catalogPdfTitles.push(value)
+        return fillText.apply(this, [value, ...args])
+      }
+    })
+    const pageCount = await pdf(`catalog-17-products-${engine}.pdf`)
+    assert.ok(pageCount > 1)
+    assert.deepEqual(await page.evaluate(() => window.catalogPdfTitles), Array(pageCount).fill('商品カタログ'))
     assert.deepEqual(errors,[])
     console.log('PASS',engine,'320/390/768/1280, filters, SKU capacities, create/edit/hide, settings, buyer roles, JA/EN PDF and 17 products')
   } finally {

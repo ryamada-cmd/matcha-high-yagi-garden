@@ -41,7 +41,8 @@ jobs:
             0034_role_permission_matrix.sql \
             0041_sales_documents_and_price_list.sql \
             0049_pending_user_approval.sql \
-            20261203000000_wholesale_catalog.sql; do
+            20261203000000_wholesale_catalog.sql \
+            20261204000000_wholesale_catalog_sweetness.sql; do
             cp "supabase/migrations/$migration" "$stack_dir/supabase/migrations/"
           done
           "${sb[@]}" start -x studio,imgproxy,postgres-meta,edge-runtime,logflare,vector,realtime,supavisor
