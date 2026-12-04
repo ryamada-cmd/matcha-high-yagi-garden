@@ -86,12 +86,13 @@ test('Supabase Auth sessions enforce catalog permissions and private photo lifec
   assert.equal((await unwrap(read(reader), 'Read before publication')).products.length, 0)
   await blocked(photo(reader, adminPhoto), 'Readers must not download unpublished photos')
   const initial = (await unwrap(read(admin), 'Read unpublished admin record')).products.find(product => product.id === id)
-  await unwrap(save(admin, { ...initial, listed: true }), 'Publish catalog record in test stack')
+  await unwrap(save(admin, { ...initial, listed: true, sweetness: 4 }), 'Publish catalog record in test stack')
   await blocked(save(admin, { ...initial, listed: false }), 'A stale edit must be rejected')
 
   const published = (await unwrap(read(reader), 'Read published catalog')).products[0]
   assert.equal(published.id, id)
   assert.deepEqual(published.taste, draft.taste)
+  assert.equal(published.sweetness, 4)
   assert.deepEqual(published.copy_en, { name: 'Sample Matcha' })
   assert.doesNotMatch(JSON.stringify(published), /PRIVATE-|packaging_cost_yen/)
   assert.equal(published.variants.find(variant => variant.id === large).price, null)

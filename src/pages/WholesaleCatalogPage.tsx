@@ -5,7 +5,7 @@ import { Edit3, Eye, LayoutGrid, List, Plus, RefreshCw, Settings, SlidersHorizon
 import { useAppPermissions } from '../lib/permissions'
 import { loadCatalog } from '../lib/wholesaleCatalog'
 import {
-  buyerProduct, capacities, capacityKey, capacityLabel, catalogFilters, filterProducts, formatPrice, formatYen,
+  buyerProduct, capacities, capacityKey, capacityLabel, catalogFilters, catalogTaste, filterProducts, formatPrice, formatYen,
   isListed, kiloPrice, matchingVariants, type CatalogData, type CatalogProduct, type Filters,
 } from '../lib/wholesaleCatalogModel'
 import { CatalogPhoto, TasteRadar } from '../components/wholesaleCatalog/CatalogVisuals'
@@ -173,7 +173,7 @@ export default function WholesaleCatalogPage() {
         {product.photo_path && <CatalogPhoto key={product.photo_path} path={product.photo_path} name={product.product_name}/>}
         {details(product)}
         {variant(product)}
-        <TasteRadar scores={product.taste}/>
+        <TasteRadar scores={catalogTaste(product)}/>
         {product.public_note && <p className="catalog-note">{product.public_note}</p>}
         {canManage && <footer>{edit(product)}</footer>}
       </article>)}
@@ -183,7 +183,7 @@ export default function WholesaleCatalogPage() {
         <tbody>{filtered.map(product => <tr key={product.id}>
           <th scope="row">{name(product)}{product.photo_path && <CatalogPhoto key={product.photo_path} path={product.photo_path} name={product.product_name}/>}
             {canManage && <div className="catalog-narrow-edit">{edit(product)}</div>}</th>
-          <td>{details(product)}<TasteRadar scores={product.taste}/>{product.public_note && <p className="catalog-note">{product.public_note}</p>}</td>
+          <td>{details(product)}<TasteRadar scores={catalogTaste(product)}/>{product.public_note && <p className="catalog-note">{product.public_note}</p>}</td>
           <td>{variant(product)}</td>{canManage && <td className="catalog-wide-edit">{edit(product)}</td>}
         </tr>)}</tbody>
       </table>

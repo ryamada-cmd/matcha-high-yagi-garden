@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { PGlite } from '@electric-sql/pglite'
 import {
-  buyerProduct, capacities, capacityKey, emptyDraft, filterProducts, formatPrice, isListed, kiloPrice, matchingVariants,
+  buyerProduct, capacities, capacityKey, catalogTaste, emptyDraft, filterProducts, formatPrice, isListed, kiloPrice, matchingVariants,
 } from '../src/lib/wholesaleCatalogModel.ts'
 
 const first = '10000000-0000-4000-8000-000000000001'
@@ -41,6 +41,8 @@ test('filtering and buyer projection exclude unpublished data and internal field
   assert.equal(buyer.name, 'Uji matcha')
   assert.equal(buyer.variants[0].price, null)
   assert.equal(buyer.taste.every(score => score === null), true)
+  assert.deepEqual(catalogTaste({ taste: [4, 2, 1, 3, null, 5] }), [4, 2, 1, 3, null, null])
+  assert.deepEqual(catalogTaste({ taste: [4, 2, 1, 3, null, 5], sweetness: 3 }), [4, 2, 1, 3, null, 3])
   for (const forbidden of ['secret','internal','packaging_cost_yen','20000']) assert.ok(!JSON.stringify(buyer).includes(forbidden))
 })
 
@@ -73,6 +75,8 @@ test('migration RPCs operate atomically, enforce roles, and read current wholesa
     const permissions = await readFile(new URL('../supabase/migrations/0034_role_permission_matrix.sql', import.meta.url),'utf8')
     await db.exec(permissions.slice(permissions.indexOf('create or replace function public.has_app_permission'), permissions.indexOf('create or replace function public.get_my_app_permissions')))
     await db.exec(await readFile(new URL('../supabase/migrations/20261203000000_wholesale_catalog.sql', import.meta.url),'utf8'))
+
+    await db.exec(await readFile(new URL('../supabase/migrations/20261204000000_wholesale_catalog_sweetness.sql', import.meta.url),'utf8'))
 
     const asUser = async id => {
       await db.exec('reset role')
@@ -123,13 +127,19 @@ test('migration RPCs operate atomically, enforce roles, and read current wholesa
     await assert.rejects(() => settings(data.settings), /products.manage/)
 
     await asUser(admin)
-    await save({ ...p, listed: true })
+    await assert.rejects(() => save({ ...p, sweetness: 6 }), /check constraint/)
+    await save({ ...p, listed: true, sweetness: 4 })
+    const { sweetness, ...oldClientPayload } = (await load()).products[0]
+    assert.equal(sweetness, 4)
+    await save(oldClientPayload)
     await assert.rejects(() => save(p), /更新されています/)
     await db.exec('reset role; update public.product_master set wholesale_price_yen=3600 where sku=\'T-100\'')
     await asUser(viewer)
     p = (await load()).products[0]
     assert.equal(p.variants.find(v => v.id === first).price,3600)
     assert.equal(p.sku_ids,null)
+    assert.equal(p.sweetness,4)
+    assert.equal(p.taste[5],2)
     assert.equal((await db.query('select * from storage.objects')).rows[0].name,photo)
 
     await db.exec("reset role; update public.product_master set status='INACTIVE' where sku='T-1K'")

@@ -6,7 +6,7 @@ import { Dialog, DialogHeader } from '../AppDialog'
 import { CatalogPhoto } from './CatalogVisuals'
 import { loadCatalogSkuChoices, saveCatalogProduct, saveCatalogSettings, uploadCatalogPhoto } from '../../lib/wholesaleCatalog'
 import {
-  capacityLabel, emptyDraft, formatPrice, productLabels, settingsLabels, tasteAxes,
+  capacityLabel, emptyDraft, formatPrice, productLabels, settingsLabels, sweetnessAxis, tasteAxes,
   type CatalogDraft, type CatalogProduct, type CatalogSettings, type CatalogVariant, type ProductCopyKey, type ProductMetadata,
 } from '../../lib/wholesaleCatalogModel'
 
@@ -138,9 +138,13 @@ export function CatalogEditor({ product, onClose, onSaved }: {
       <fieldset disabled={busy}>
         <legend>味覚評価</legend>
         <div className="catalog-form-grid">
-          {tasteAxes.map(([label], index) => <label key={label}>{label}<select aria-label={label} value={draft.taste[index] ?? ''}
-            onChange={event => setDraft({ ...draft, taste: draft.taste.map((value, i) => i === index
-              ? (event.target.value ? Number(event.target.value) : null) : value) })}>
+          {tasteAxes.map(([label], index) => <label key={label}>{label}<select aria-label={label} value={(index === sweetnessAxis ? draft.sweetness : draft.taste[index]) ?? ''}
+            onChange={event => {
+              const score = event.target.value ? Number(event.target.value) : null
+              setDraft(current => index === sweetnessAxis
+                ? { ...current, sweetness: score }
+                : { ...current, taste: current.taste.map((value, i) => i === index ? score : value) })
+            }}>
             <option value="">未評価</option>{[1,2,3,4,5].map(score => <option key={score}>{score}</option>)}
           </select></label>)}
         </div>

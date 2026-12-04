@@ -147,7 +147,7 @@ export async function createCatalogPdf(input: CatalogPdf) {
       draw.drawImage(logo, width - margin - logoWidth, y - 18, logoWidth, logoHeight)
     }
     y += paragraph(company, margin, y, width - 2 * margin - (pages === 1 ? 152 : 0), 15, 22, ink)
-    y += paragraph(pages === 1 ? title : defaultTitle, margin, y + 16, width - 2 * margin - (pages === 1 ? 152 : 0), pages === 1 ? 31 : 21, 37, ink, serif)
+    y += paragraph(title, margin, y + 16, width - 2 * margin - (pages === 1 ? 152 : 0), pages === 1 ? 31 : 21, 37, ink, serif)
     y += 12
     if (showPrices && validUntil) y += paragraph(`${validLabel}  ${validUntil}`, margin, y, width-2*margin, 13, 20, muted)
     if (pages === 1) {
@@ -239,8 +239,20 @@ export async function createCatalogPdf(input: CatalogPdf) {
         draw.fillRect(x, y, available, 1)
       }
 
-      details(product.name, 25, 32, ink, serif)
-      y += 4
+      // Place the ink in the vertical center of each title line.
+      const titleFont = `25px ${serif}`
+      draw.font = titleFont
+      const titleLines = lineWrap(draw, product.name, available)
+      y -= 16
+      for (const line of titleLines) {
+        keepSpace(32)
+        draw.font = titleFont
+        draw.fillStyle = ink
+        const metrics = draw.measureText(line)
+        draw.fillText(line, x, y + 16 + (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2)
+        y += 32
+      }
+      y += 20
       for (const [label, value] of product.details) detailRow(label, value)
       if (product.note) {
         y += 16
