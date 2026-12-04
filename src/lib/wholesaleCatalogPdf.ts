@@ -29,8 +29,14 @@ const introduction = {
     title: '五代目 八木一兵衛',
     subtitle: '茶畑から、石臼挽きの抹茶まで。',
     gardenCaption: '京都府綴喜郡井手町の八木茶園',
-    history: ['五代にわたり受け継ぐ茶園', '京都・山城の井手町で、八木家は五代にわたり茶園を受け継いできました。五代目は茶畑の再生に取り組み、茶づくりを次の世代へつないでいます。'],
-    process: ['茶葉が抹茶になるまで', '摘採前の茶樹に覆いを掛け、日差しを遮ります。摘んだ葉を蒸し、揉まずに乾燥させて碾茶に仕上げます。碾茶を石臼で挽くと、きめ細かな抹茶になります。'],
+    historyTitle: '茶園の物語',
+    history: [
+      '京都府綴喜郡井手町。',
+      '宇治茶の産地として八百年の歴史を刻むこの土地で、八木一兵衛は明治より五代にわたりお茶作りを続けてきました。',
+      '私たちが守っているのは茶畑だけではありません。この土地の風土、茶の木、そして茶をつくる技です。先人たちが築いてきた伝統を大切に、次の世代に繋げられる宇治茶の新たな未来をつくっていきます。',
+      '次の百年に宇治茶を残していく為に私たちにできることに取り組んでいきます。',
+    ],
+    process: ['受け継ぐ宇治抹茶の伝統製法', '収穫前、茶樹の上に設けた棚に覆いを掛ける「棚被覆」で、日差しを遮って育てます。収穫するのは、春に芽吹く一番茶のみ。新芽を一つひとつ手で摘み、蒸して揉まずに乾燥させ、碾茶に仕上げます。その碾茶を石臼でじっくり挽き、きめ細かな抹茶に仕立てます。'],
     shadeCaption: '日差しを遮る覆いと茶樹',
     character: ['品種で味わう MATCHA HIGH', '井手町の茶園で育てた単一品種の抹茶。やぶきたやおくみどりなど、品種ごとに異なる香りや味わいを楽しめます。'],
   },
@@ -39,8 +45,14 @@ const introduction = {
     title: 'Yagi Ichibei, Fifth Generation',
     subtitle: 'From the tea fields of Ide to stone-milled matcha.',
     gardenCaption: 'Yagi tea garden in Ide, Kyoto Prefecture',
-    history: ['Five generations of tea growing', 'The Yagi family has cared for its tea garden in Ide, southern Kyoto, for five generations. The fifth generation is restoring tea fields and carrying on the family’s tea-growing tradition.'],
-    process: ['From fresh leaves to matcha', 'The tea plants are shaded before harvest. Once picked, the leaves are steamed and dried without rolling to make tencha. The tencha is then ground on stone mills into fine matcha.'],
+    historyTitle: 'The Story of Our Tea Garden',
+    history: [
+      'Ide, Tsuzuki District, Kyoto Prefecture.',
+      'This area has produced Uji tea for 800 years. Here, five generations of the Yagi Ichibei family have made tea since the Meiji era.',
+      'We care for our fields, the land that shapes our tea, the tea plants and the craft of making tea. We honour the traditions handed down to us as we build a future for Uji tea that we can pass on to the next generation.',
+      'We will do our part to keep Uji tea alive for the next hundred years.',
+    ],
+    process: ['The Traditional Craft of Uji Matcha', 'Before harvest, we drape covers over trellises above the tea plants to shade them. We hand-pick only the tender shoots of the first spring harvest, then steam and dry them without rolling to make tencha. We slowly grind the tencha on stone mills to make fine matcha.'],
     shadeCaption: 'Shade cloth over the tea plants',
     character: ['MATCHA HIGH by cultivar', 'Grown in Ide and made from a single cultivar, each matcha expresses its own aroma and flavour. The range includes Yabukita and Okumidori.'],
   },
@@ -180,26 +192,37 @@ export async function createCatalogPdf(input: CatalogPdf) {
     paragraph(copy.location, margin, 55, bodyWidth - 152, 14, 20, muted)
     paragraph(copy.title, margin, 107, bodyWidth - 152, ja ? 37 : 34, 45, ink, serif)
     paragraph(copy.subtitle, margin, 144, bodyWidth - 152, 19, 28, ink, serif)
-    draw.drawImage(garden, margin, 174, bodyWidth, 319)
-    paragraph(copy.gardenCaption, margin, 515, bodyWidth, 12, 19, muted)
+    const gardenHeight = 270
+    const sourceHeight = garden.naturalWidth * gardenHeight / bodyWidth
+    draw.drawImage(garden, 0, (garden.naturalHeight - sourceHeight) / 2, garden.naturalWidth, sourceHeight,
+      margin, 174, bodyWidth, gardenHeight)
+    paragraph(copy.gardenCaption, margin, 464, bodyWidth, 12, 19, muted)
 
-    divider(544)
-    paragraph(copy.history[0], margin, 580, bodyWidth, 23, 30, ink, serif)
-    paragraph(copy.history[1], margin, 613, bodyWidth, 16, 26, text)
+    divider(487)
+    paragraph(copy.historyTitle, margin, 520, bodyWidth, 23, 30, ink, serif)
+    let sectionY = 548
+    for (const entry of copy.history) {
+      sectionY += paragraph(entry, margin, sectionY, bodyWidth, 16, 22, text) + 4
+    }
 
-    divider(672)
-    const photoWidth = 222
-    const processWidth = bodyWidth - photoWidth - 28
+    divider(sectionY)
+    const photoWidth = 188
+    const photoHeight = photoWidth * shade.naturalHeight / shade.naturalWidth
+    const processWidth = bodyWidth - photoWidth - 24
     const photoX = width - margin - photoWidth
-    paragraph(copy.process[0], margin, 716, processWidth, 23, 30, ink, serif)
-    paragraph(copy.process[1], margin, 749, processWidth, 16, 26, text)
-    draw.drawImage(shade, photoX, 689, photoWidth, 172)
-    paragraph(copy.shadeCaption, photoX, 880, photoWidth, 12, 19, muted)
+    const photoY = sectionY + 16
+    sectionY += 32
+    sectionY += paragraph(copy.process[0], margin, sectionY, processWidth, 23, 28, ink, serif)
+    sectionY += paragraph(copy.process[1], margin, sectionY, processWidth, 15, 23, text)
+    draw.drawImage(shade, photoX, photoY, photoWidth, photoHeight)
+    const captionY = photoY + photoHeight + 18
+    const captionHeight = paragraph(copy.shadeCaption, photoX, captionY, photoWidth, 12, 17, muted)
+    const characterY = Math.max(sectionY, captionY + captionHeight) + 8
 
     draw.fillStyle = priceTint
-    draw.fillRect(margin, 911, bodyWidth, 124)
-    paragraph(copy.character[0], margin + 20, 948, bodyWidth - 40, 23, 30, ink, serif)
-    paragraph(copy.character[1], margin + 20, 979, bodyWidth - 40, 16, 25, text)
+    draw.fillRect(margin, characterY, bodyWidth, 103)
+    paragraph(copy.character[0], margin + 20, characterY + 31, bodyWidth - 40, 23, 30, ink, serif)
+    paragraph(copy.character[1], margin + 20, characterY + 58, bodyWidth - 40, 15, 22, text)
   }
 
   function startPage(logo: HTMLImageElement, firstCatalogPage = false) {
