@@ -11,7 +11,7 @@ await mkdir(out, { recursive: true })
 for (const engine of engines) {
   const browser = await (engine === 'chromium' ? chromium : webkit).launch({ args: engine === 'chromium' ? chromiumArgs : [] })
   // A renderer may require a fresh browser after each context in single-process mode.
-  const context = await browser.newContext({ acceptDownloads: true, locale: 'ja-JP' })
+  const context = await browser.newContext({ acceptDownloads: true, locale: 'ja-JP', reducedMotion: 'reduce' })
   try {
     const page = await context.newPage()
     const errors = []
@@ -95,17 +95,20 @@ for (const engine of engines) {
     const preview = page.getByRole('dialog')
     await preview.getByText('価格有効期限 2027-05-31').waitFor()
     assert.equal(await preview.getByText('HIDDEN-PRODUCT').count(),0)
+    const detailRows = preview.locator('.catalog-buyer-details').first().locator(':scope > div')
+    await detailRows.first().waitFor({ state: 'visible' })
     for (const width of [320,390,1280]) {
       await page.setViewportSize({ width, height:844 })
-      const rows = await preview.locator('.catalog-buyer-details').first().locator(':scope > div').evaluateAll(items =>
+      const rows = await detailRows.evaluateAll(items =>
         items.map(row => {
-          const label = row.querySelector('dt').getBoundingClientRect()
-          const value = row.querySelector('dd').getBoundingClientRect()
-          return { labelX: label.x, labelEnd: label.right, valueX: value.x, rule: getComputedStyle(row).borderBottomWidth }
+          const label = row.querySelector('dt')
+          const value = row.querySelector('dd')
+          return { labelX: label.offsetLeft, labelEnd: label.offsetLeft + label.offsetWidth,
+            valueX: value.offsetLeft, rule: getComputedStyle(row).borderBottomWidth }
         }))
       assert.ok(rows.length >= 2)
       assert.ok(rows.every(row => row.labelX === rows[0].labelX && row.valueX === rows[0].valueX
-        && row.valueX - row.labelEnd >= 8 && row.rule === '1px'), `Catalog rows should align at ${width}px`)
+        && row.valueX - row.labelEnd >= 8 && row.rule === '1px'), `Catalog rows should align at ${width}px: ${JSON.stringify(rows)}`)
     }
     await page.setViewportSize({width:390,height:844})
     await preview.getByLabel('出力する商品',{exact:true}).selectOption('selected')
@@ -135,7 +138,7 @@ for (const engine of engines) {
       assert.ok(size && Math.abs(Number(size[1]) - 595.28) < .01 && Math.abs(Number(size[2]) - 841.89) < .01, 'Expected A4 portrait')
       return (raw.match(/\/Type \/Page\b/g) || []).length
     }
-    assert.equal(await pdf(`catalog-sample-ja-${engine}.pdf`),1)
+    assert.equal(await pdf(`catalog-sample-ja-${engine}.pdf`),2)
     await page.screenshot({path:join(out,`catalog-preview-${engine}-390.png`)})
     await preview.getByLabel('出力言語').selectOption('en')
     await preview.getByLabel('卸価格を表示する').uncheck()
@@ -145,7 +148,7 @@ for (const engine of engines) {
     const longLead = preview.getByText(/Usually ships within five business days/)
     const valueBox = await longLead.boundingBox()
     assert.ok(valueBox && valueBox.height > 40, 'Long English text wraps within the value column')
-    assert.equal(await pdf(`catalog-sample-en-${engine}.pdf`),1)
+    assert.equal(await pdf(`catalog-sample-en-${engine}.pdf`),2)
 
     await open('&many=1&viewOnly=1')
     await page.getByRole('heading',{name:'宇治抹茶 おくみどり'}).waitFor()
@@ -155,16 +158,45 @@ for (const engine of engines) {
     await page.getByRole('button',{name:'バイヤー向けプレビュー'}).click()
     await preview.getByText('17件を出力').waitFor()
     await page.evaluate(() => {
-      window.catalogPdfTitles = []
+      const layout = window.catalogPdfLayout = { titles: [], logos: [], photos: [], band: {} }
+      const drawImage = CanvasRenderingContext2D.prototype.drawImage
+      CanvasRenderingContext2D.prototype.drawImage = function (source, ...args) {
+        if (source instanceof HTMLImageElement) {
+          const file = source.src.split('/').pop()
+          if (file === 'yagi-ichibei-logo.svg') layout.logos.push(args)
+          if (file === 'catalog-ide-tea-garden.jpg' || file === 'catalog-shaded-tea.jpg') {
+            layout.photos.push([layout.logos.length, file])
+          }
+        }
+        return drawImage.apply(this, [source, ...args])
+      }
+      const fillRect = CanvasRenderingContext2D.prototype.fillRect
+      CanvasRenderingContext2D.prototype.fillRect = function (x, y, width, height) {
+        if (height === 1 && x === 50 && width === 694 && layout.band.center === undefined) layout.band.top = y
+        if (height === 1 && x === layout.band.x && layout.band.bottom === undefined) layout.band.bottom = y
+        return fillRect.apply(this, [x, y, width, height])
+      }
       const fillText = CanvasRenderingContext2D.prototype.fillText
       CanvasRenderingContext2D.prototype.fillText = function (value, ...args) {
-        if (value === '商品カタログ' || value === '業務用商品カタログ') window.catalogPdfTitles.push(value)
+        if (value === '商品カタログ' || value === '業務用商品カタログ') layout.titles.push(value)
+        if (value === '宇治抹茶 おくみどり' && layout.band.center === undefined) {
+          const { actualBoundingBoxAscent, actualBoundingBoxDescent } = this.measureText(value)
+          layout.band.x = args[0]
+          layout.band.center = args[1] - (actualBoundingBoxAscent - actualBoundingBoxDescent) / 2
+        }
         return fillText.apply(this, [value, ...args])
       }
     })
     const pageCount = await pdf(`catalog-17-products-${engine}.pdf`)
-    assert.ok(pageCount > 1)
-    assert.deepEqual(await page.evaluate(() => window.catalogPdfTitles), Array(pageCount).fill('商品カタログ'))
+    assert.ok(pageCount > 2)
+    const layout = await page.evaluate(() => window.catalogPdfLayout)
+    assert.deepEqual(layout.titles, Array(pageCount - 1).fill('商品カタログ'))
+    assert.equal(layout.logos.length, pageCount)
+    assert.deepEqual(layout.logos[0].slice(0, 3), [612, 34, 132])
+    assert.deepEqual(layout.logos, Array(pageCount).fill(layout.logos[0]))
+    assert.deepEqual(layout.photos, [[1, 'catalog-ide-tea-garden.jpg'], [1, 'catalog-shaded-tea.jpg']])
+    assert.ok(layout.band.bottom > layout.band.top)
+    assert.equal(layout.band.center, (layout.band.top + layout.band.bottom) / 2, 'Product title ink must be centered between the two rules')
     assert.deepEqual(errors,[])
     console.log('PASS',engine,'320/390/768/1280, filters, SKU capacities, create/edit/hide, settings, buyer roles, JA/EN PDF and 17 products')
   } finally {

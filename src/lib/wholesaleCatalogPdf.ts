@@ -23,6 +23,36 @@ const priceTint = '#eff4ee'
 const serif = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif'
 const sans = '"Hiragino Sans","Yu Gothic","Meiryo","Noto Sans CJK JP",sans-serif'
 
+const introduction = {
+  ja: {
+    location: '京都・井手町',
+    title: '五代目 八木一兵衛',
+    subtitle: '茶畑から、石臼挽きの抹茶まで。',
+    gardenCaption: '京都府綴喜郡井手町の八木茶園',
+    history: ['五代にわたり受け継ぐ茶園', '京都・山城の井手町で、八木家は五代にわたり茶園を受け継いできました。五代目は茶畑の再生に取り組み、茶づくりを次の世代へつないでいます。'],
+    process: ['茶葉が抹茶になるまで', '摘採前の茶樹に覆いを掛け、日差しを遮ります。摘んだ葉を蒸し、揉まずに乾燥させて碾茶に仕上げます。碾茶を石臼で挽くと、きめ細かな抹茶になります。'],
+    shadeCaption: '日差しを遮る覆いと茶樹',
+    character: ['品種で味わう MATCHA HIGH', '井手町の茶園で育てた単一品種の抹茶。やぶきたやおくみどりなど、品種ごとに異なる香りや味わいを楽しめます。'],
+  },
+  en: {
+    location: 'IDE, KYOTO',
+    title: 'Yagi Ichibei, Fifth Generation',
+    subtitle: 'From the tea fields of Ide to stone-milled matcha.',
+    gardenCaption: 'Yagi tea garden in Ide, Kyoto Prefecture',
+    history: ['Five generations of tea growing', 'The Yagi family has cared for its tea garden in Ide, southern Kyoto, for five generations. The fifth generation is restoring tea fields and carrying on the family’s tea-growing tradition.'],
+    process: ['From fresh leaves to matcha', 'The tea plants are shaded before harvest. Once picked, the leaves are steamed and dried without rolling to make tencha. The tencha is then ground on stone mills into fine matcha.'],
+    shadeCaption: 'Shade cloth over the tea plants',
+    character: ['MATCHA HIGH by cultivar', 'Grown in Ide and made from a single cultivar, each matcha expresses its own aroma and flavour. The range includes Yabukita and Okumidori.'],
+  },
+}
+
+async function loadBrandImage(file: string) {
+  const image = new Image()
+  image.src = `${import.meta.env.BASE_URL}${file}`
+  await image.decode()
+  return image
+}
+
 function lineWrap(ctx: CanvasRenderingContext2D, value: string, maxWidth: number) {
   return value.split(/\r?\n/).flatMap(paragraph => {
     const lines: string[] = []
@@ -114,8 +144,7 @@ export async function createCatalogPdf(input: CatalogPdf) {
   const pageHeight = pdf.internal.pageSize.getHeight()
   let y = 0
   let pages = 0
-  const logo = new Image()
-  logo.src = `${import.meta.env.BASE_URL}yagi-ichibei-logo.svg`
+  let productBoundary = 0
 
   function paragraph(value: string, x: number, top: number, maxWidth: number, size: number, leading: number, color: string, font = sans) {
     draw.font = `${size}px ${font}`
@@ -133,37 +162,78 @@ export async function createCatalogPdf(input: CatalogPdf) {
     divider(end + 16)
     pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, pageWidth, pageHeight, `catalog-page-${pages}`, 'FAST')
   }
-  function startPage() {
+  function beginPage(logo: HTMLImageElement) {
     if (pages) finishPage()
     pages++
     draw.fillStyle = '#ffffff'
     draw.fillRect(0, 0, width, height)
     draw.fillStyle = ink
     draw.fillRect(0, 0, width, 10)
+    const logoWidth = 132
+    const logoHeight = logoWidth * logo.naturalHeight / logo.naturalWidth
+    draw.drawImage(logo, width - margin - logoWidth, 34, logoWidth, logoHeight)
+  }
+
+  function drawIntroduction(garden: HTMLImageElement, shade: HTMLImageElement) {
+    const copy = introduction[language]
+    const bodyWidth = width - 2 * margin
+    paragraph(copy.location, margin, 55, bodyWidth - 152, 14, 20, muted)
+    paragraph(copy.title, margin, 107, bodyWidth - 152, ja ? 37 : 34, 45, ink, serif)
+    paragraph(copy.subtitle, margin, 144, bodyWidth - 152, 19, 28, ink, serif)
+    draw.drawImage(garden, margin, 174, bodyWidth, 319)
+    paragraph(copy.gardenCaption, margin, 515, bodyWidth, 12, 19, muted)
+
+    divider(544)
+    paragraph(copy.history[0], margin, 580, bodyWidth, 23, 30, ink, serif)
+    paragraph(copy.history[1], margin, 613, bodyWidth, 16, 26, text)
+
+    divider(672)
+    const photoWidth = 222
+    const processWidth = bodyWidth - photoWidth - 28
+    const photoX = width - margin - photoWidth
+    paragraph(copy.process[0], margin, 716, processWidth, 23, 30, ink, serif)
+    paragraph(copy.process[1], margin, 749, processWidth, 16, 26, text)
+    draw.drawImage(shade, photoX, 689, photoWidth, 172)
+    paragraph(copy.shadeCaption, photoX, 880, photoWidth, 12, 19, muted)
+
+    draw.fillStyle = priceTint
+    draw.fillRect(margin, 911, bodyWidth, 124)
+    paragraph(copy.character[0], margin + 20, 948, bodyWidth - 40, 23, 30, ink, serif)
+    paragraph(copy.character[1], margin + 20, 979, bodyWidth - 40, 16, 25, text)
+  }
+
+  function startPage(logo: HTMLImageElement, firstCatalogPage = false) {
+    beginPage(logo)
     y = 52
-    if (pages === 1 && logo.naturalWidth) {
-      const logoWidth = 132
-      const logoHeight = logoWidth * logo.naturalHeight / logo.naturalWidth
-      draw.drawImage(logo, width - margin - logoWidth, y - 18, logoWidth, logoHeight)
-    }
-    y += paragraph(company, margin, y, width - 2 * margin - (pages === 1 ? 152 : 0), 15, 22, ink)
-    y += paragraph(title, margin, y + 16, width - 2 * margin - (pages === 1 ? 152 : 0), pages === 1 ? 31 : 21, 37, ink, serif)
+    const headingWidth = width - 2 * margin - 152
+    y += paragraph(company, margin, y, headingWidth, 15, 22, ink)
+    y += paragraph(title, margin, y + 16, headingWidth, firstCatalogPage ? 31 : 21, 37, ink, serif)
     y += 12
     if (showPrices && validUntil) y += paragraph(`${validLabel}  ${validUntil}`, margin, y, width-2*margin, 13, 20, muted)
-    if (pages === 1) {
+    if (firstCatalogPage) {
       for (const item of [info.address, info.contact]) {
         if (item) y += paragraph(item.replace(/[\r\n]+/g, '  '), margin, y, width - 2 * margin, 13, 20, muted)
       }
     }
     divider(y)
+    productBoundary = y
     y += 30
   }
 
   try {
-    await Promise.all([document.fonts?.ready, logo.decode().catch(() => undefined)])
-    startPage()
+    const [logo, garden, shade] = await Promise.all([
+      loadBrandImage('yagi-ichibei-logo.svg'),
+      loadBrandImage('catalog-ide-tea-garden.jpg'),
+      loadBrandImage('catalog-shaded-tea.jpg'),
+      document.fonts?.ready,
+    ]).catch(() => {
+      throw new Error(ja ? '紹介ページの画像を読み込めませんでした。' : 'The introduction images could not be loaded.')
+    })
+    beginPage(logo)
+    drawIntroduction(garden, shade)
+    startPage(logo, true)
     for (const product of products) {
-      if (y + 274 > end) startPage()
+      if (y + 274 > end) startPage(logo)
       const top = y
       const productPage = pages
       const hasVisual = Boolean(product.photoPath || product.taste.some(score => score !== null))
@@ -193,7 +263,7 @@ export async function createCatalogPdf(input: CatalogPdf) {
       let available = width - margin - x
       function keepSpace(required = 24) {
         if (y + required <= end) return
-        startPage()
+        startPage(logo)
         x = margin
         available = width - margin * 2
         y += paragraph(ja ? '前ページからの続き' : 'Continued', x, y, available, 13, 22, muted)
@@ -239,20 +309,22 @@ export async function createCatalogPdf(input: CatalogPdf) {
         draw.fillRect(x, y, available, 1)
       }
 
-      // Place the ink in the vertical center of each title line.
       const titleFont = `25px ${serif}`
       draw.font = titleFont
       const titleLines = lineWrap(draw, product.name, available)
-      y -= 16
+      const lineHeight = 32
+      const titlePadding = 16
+      // The product separator and the first detail rule bound the title band.
+      y = productBoundary + titlePadding
       for (const line of titleLines) {
-        keepSpace(32)
+        keepSpace(lineHeight + titlePadding)
         draw.font = titleFont
         draw.fillStyle = ink
         const metrics = draw.measureText(line)
-        draw.fillText(line, x, y + 16 + (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2)
-        y += 32
+        draw.fillText(line, x, y + lineHeight / 2 + (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2)
+        y += lineHeight
       }
-      y += 20
+      y += titlePadding
       for (const [label, value] of product.details) detailRow(label, value)
       if (product.note) {
         y += 16
@@ -290,16 +362,19 @@ export async function createCatalogPdf(input: CatalogPdf) {
       }
       if (pages === productPage) y = Math.max(y, visualBottom)
       y += 8
-      if (y + 28 <= end) divider(y)
+      if (y + 28 <= end) {
+        divider(y)
+        productBoundary = y
+      }
       y += 28
     }
     const notes = [info.sample, info.footnote].filter(Boolean) as string[]
     if (notes.length) {
-      if (y + 110 > end) startPage()
+      if (y + 110 > end) startPage(logo)
       for (const note of notes) {
         draw.font = `13px ${sans}`
         for (const line of lineWrap(draw, note, width - 2 * margin)) {
-          if (y + 24 > end) startPage()
+          if (y + 24 > end) startPage(logo)
           y += paragraph(line, margin, y, width - 2 * margin, 13, 20, muted)
         }
         y += 12
