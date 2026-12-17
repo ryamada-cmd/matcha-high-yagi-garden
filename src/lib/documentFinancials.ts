@@ -35,7 +35,7 @@ const rates: Readonly<Record<TaxCode, number>> = {
 function decimal(input: string, scale: number, max: bigint, label: string): bigint {
   // Reject blanks, exponents, grouping separators, non-finite values, and
   // excessive precision instead of silently coercing them.
-  if (typeof input !== 'string' || input.length > 32 ||
+  if (typeof input !== 'string' || input.length > 32 || /\s/.test(input) ||
       !/^-?\d+(?:\.\d+)?$/.test(input)) {
     throw new RangeError(`${label}: invalid decimal`);
   }
@@ -67,12 +67,14 @@ function lineAmount(line: FinancialLine): bigint {
   // cents * milli-units -> integer yen, symmetric rounding for negative lines.
   const amount = roundHalfAway(price * quantity, 100_000n);
   checked(amount, 'line amount');
+  if (line.kind !== 'PRODUCT' && amount === 0n) throw new RangeError('non-product amount must not be zero');
   return amount;
 }
 
 /** Ordinary documents only. Negative group balances require a separate
  * credit-note workflow; this module must not be used to issue credit notes. */
 export function calculateDocumentFinancials(lines: readonly FinancialLine[]): FinancialTotals {
+  if (lines.length > 500) throw new RangeError('too many lines');
   const bases = new Map<TaxCode, bigint>();
   const lineAmounts = lines.map((line) => {
     const amount = lineAmount(line);

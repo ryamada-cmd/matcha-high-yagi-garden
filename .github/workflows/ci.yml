@@ -25,5 +25,6 @@ jobs:
       - run: npm run check:manual
       - run: npm run test:harvest
       - run: npm run test:catalog
+      - run: npm run test:documents
       - run: npm run typecheck
       - run: npm run build
