@@ -51,3 +51,20 @@
   font-family: Arial, sans-serif !important;
 }
 .document-preview .doc-notes { min-height: 13mm; }
+
+/* Financial document controls use existing Matcha tokens and responsive grid. */
+.document-editor-fields { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 8px; }
+.document-editor-fields:disabled { opacity: 1; }
+.document-editor .negative-money { color: #a13f3f; font-weight: 650; }
+.document-payments { display: grid; gap: 8px; min-width: 0; }
+.document-payments fieldset { display: grid; gap: 8px; min-width: 0; }
+.document-payment-history { display: grid; gap: 8px; }
+.document-payment-history > div { padding: 10px; overflow-wrap: anywhere; }
+.document-payment-history p { margin: 4px 0; }
+.doc-totals > div > span { min-width: 0; padding-right: 4px; }
+.doc-totals > div > b, .doc-totals > div > strong { white-space: nowrap; }
+@media(max-width:700px) {
+ .document-editor-fields input:not([type=checkbox]), .document-editor-fields select, .document-editor-fields textarea, .document-payments input:not([type=checkbox]), .document-payments select { font-size:16px; min-height:44px; min-width:0; max-width:100%; }
+ .document-editor-fields button, .document-payments button { min-height:44px; }
+ .document-payments .form-grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+}

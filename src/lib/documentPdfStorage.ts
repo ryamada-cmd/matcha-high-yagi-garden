@@ -1,5 +1,6 @@
 import html2canvas from 'html2canvas'
 import { jsPDF } from 'jspdf'
+import { supabase } from './supabase'
 import { loadExternalFiles, uploadExternalFile, type ExternalFileRow } from './externalStorage'
 import type { DocumentLanguage, DocumentType } from './documents'
 
@@ -9,6 +10,7 @@ export type DocumentStorageLink = {
   webUrl: string
   folderPath: string
   uploadedAt: string
+  archivePending?: boolean
 }
 
 export type DocumentStorageMap = Record<string, DocumentStorageLink>
@@ -227,6 +229,19 @@ export async function loadSalesDocumentStorageMap(limit = 500): Promise<Document
       if (link.entity_type !== 'sales_document' || !link.entity_id || !file.web_url || (file.mime_type && file.mime_type !== 'application/pdf') || map[link.entity_id]) continue
       map[link.entity_id] = toStorageLink(file)
     }
+  }
+  // For v2 documents the bound issuance PDF is authoritative. Existing v1
+  // documents keep the existing storage link selection.
+  const {data:versions,error}=await supabase.from('sales_document_versions').select('document_id,archive_file_id')
+  if(error)throw error
+  for(const v of versions||[]){
+    if(!v.archive_file_id){if(map[v.document_id])map[v.document_id].archivePending=true;continue}
+    const file=files.find(f=>f.id===v.archive_file_id)
+    if(file){map[v.document_id]=toStorageLink(file);continue}
+    const {data:original,error:originalError}=await supabase.from('external_files').select('id,file_name,web_url,folder_path,uploaded_at').eq('id',v.archive_file_id).is('archived_at',null).maybeSingle()
+    if(originalError)throw originalError
+    if(original)map[v.document_id]={fileId:original.id,fileName:original.file_name,webUrl:original.web_url||'',folderPath:original.folder_path||'',uploadedAt:original.uploaded_at}
+    else delete map[v.document_id] // never substitute a different PDF for the bound original
   }
   return map
 }

@@ -28,7 +28,7 @@ export default defineConfig({
     const products=page.endsWith('/src/pages/ProductMasterPage.tsx');
     const fertilizer=page.endsWith('/src/pages/FertilizerMasterPage.tsx');
     const calendar=page.endsWith('/src/pages/CalendarPage.tsx');
-    const documents=page.endsWith('/src/pages/DocumentsPage.tsx');
+    const documents=page.endsWith('/src/pages/DocumentsPage.tsx')||page.endsWith('/src/components/InvoicePayments.tsx');
     const crm=page.endsWith('/src/pages/CrmPage.tsx');
     const equipment=page.endsWith('/src/pages/EquipmentPage.tsx');
     const vendor=page.endsWith('/src/pages/VendorInvoicesPage.tsx');

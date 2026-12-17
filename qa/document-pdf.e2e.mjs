@@ -41,13 +41,11 @@ async function verifyPdfExport() {
  await page.getByRole('button',{name:'帳票一覧',exact:true}).click()
  const archive = page.getByRole('link',{name:'OneDriveで開く',exact:true})
  assert.match(await archive.getAttribute('href'), /original[.]pdf$/)
- await page.getByRole('button',{name:'OneDriveのPDFを更新',exact:true}).click()
- await page.getByText('OneDriveに新しいPDFを保存しました。「OneDriveで開く」で確認できます。',{exact:true}).waitFor()
- assert.match(await archive.getAttribute('href'), /updated[.]pdf$/)
+ assert.equal(await page.getByRole('button',{name:'OneDriveにPDF保存',exact:true}).count(),0)
  await page.getByRole('button',{name:'帳票を更新',exact:true}).click()
  await archive.waitFor()
- assert.match(await archive.getAttribute('href'), /updated[.]pdf$/)
- console.log('PASS: refreshing an issued PDF switches the OneDrive link and survives list refresh')
+ assert.match(await archive.getAttribute('href'), /original[.]pdf$/)
+ console.log('PASS: issued original PDF link survives list refresh')
  }finally{await browser.close()}
 }
 
