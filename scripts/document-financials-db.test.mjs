@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { calculateDocumentFinancials } from '../src/lib/documentFinancials.ts'
-const migration = new URL('../supabase/migrations/20261217023714_sales_document_financials_v2.sql', import.meta.url)
+const migration = new URL('../supabase/migrations/20261217033429_sales_document_financials_v2.sql', import.meta.url)
 const fixture = new URL('./fixtures/document-v1-schema.sql', import.meta.url)
 const admin='10000000-0000-4000-8000-000000000001', worker='10000000-0000-4000-8000-000000000002', customer='20000000-0000-4000-8000-000000000001', legacy='30000000-0000-4000-8000-000000000001'
 const mk=(kind,price,qty='1',code='REDUCED_8')=>({item_kind:kind,item_name:kind,unit_price_yen:price,quantity:qty,tax_code:code})
