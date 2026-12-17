@@ -11,7 +11,8 @@
     "check:manual": "node scripts/check-manual-coverage.mjs",
     "test:harvest": "node --experimental-strip-types --test scripts/harvest-provenance.test.mjs",
     "test:media": "node --experimental-strip-types --test scripts/shared-media.test.mjs",
-    "test:catalog": "node --experimental-strip-types --test scripts/wholesale-catalog.test.mjs"
+    "test:catalog": "node --experimental-strip-types --test scripts/wholesale-catalog.test.mjs",
+    "test:documents": "node --experimental-strip-types --test scripts/document-financials.test.mjs"
   },
   "dependencies": {
     "@astryxdesign/core": "0.7.12",
