@@ -14,7 +14,7 @@ const permissionCoverageKeys=[
   'harvest_processing.view','production.view','products.view','packaging.view','sales.view',
   'documents.view','documents.manage','crm.view','crm.manage','crm.mailboxes','equipment.view','daily_reports.view','expenses.view',
   'vendor_invoices.view','fields.view','storage.view','storage.upload','storage.manage',
-  'manual.view','settings.view','products.manage'
+  'manual.view','settings.view','products.manage','environment.view','environment.import','environment.export','environment.manage','environment.correct'
 ] as const
 
 const guideSections:GuideSection[]=[
@@ -27,6 +27,14 @@ const guideSections:GuideSection[]=[
   ]},
   {id:'dashboard',label:'ダッシュボード',description:'今日の判断に必要な情報を確認',items:[
     {title:'ダッシュボード',summary:'今日・今週の担当作業、年間計画、天気、在庫、製造、販売、設備の状況を一覧表示します。',path:'/',steps:['ログインするとダッシュボードが開きます。','作業カレンダー権限がある場合、最上段で「期限超過」「今日まで」「7日以内」「担当未設定」の件数を確認します。','期限超過・今日・今週のタスクには担当者とカテゴリが表示され、管理権限があればホームから直接「完了」にできます。','7日以内の年間防除・施肥・収穫計画を確認し、詳細は作業カレンダーまたは各年間計画へ移動します。','昨日・今日・先1週間の天気と降水情報を確認します。','自分に権限がある機能だけ、カード・注意事項・クイック操作・次の作業に表示されます。','販売権限がある場合は売上・売上原価・粗利なども確認できます。'],notes:['日々の担当・期限の編集は「作業カレンダー」で行います。','天気地点や警告基準は「設定・監査」の変更権限を持つ管理者が変更できます。']}
+  ]},
+  {id:'environment',label:'環境管理',description:'茶庫・茶園の現地実測を安全に回収・分析',items:[
+    {title:'環境管理ダッシュボード',summary:'観測地点ごとの最新の計測値と回収状況を確認します。',path:'/environment',steps:['共通メニューから「環境管理」を開きます。','地点別の最新観測時刻・温湿度・回収期限を確認します。','地点名を選び、期間・指標を指定します。'],notes:['インターネット未接続のためリアルタイムの気温や警報ではありません。','未観測・未回収を混同しないでください。']},
+    {title:'地点別推移',summary:'JSTの1分・時間・日集計を表示します。',path:'/environment/sites/:siteId',steps:['地点を選び、期間と指標を設定します。','平均・最高・最低・観測率・明細を確認します。'],notes:['欠測は補完しません。茶庫の温湿度だけで結露や茶の品質は断定できません。']},
+    {title:'地点比較',summary:'同じ1分観測枠に値がある地点のみ比較します。',path:'/environment/compare',steps:['比較する地点を複数選びます。','31日以内の期間と指標を指定して「表示」を押します。']},
+    {title:'CSV取込',summary:'SwitchBotアプリで同期し、1分間隔・摂氏のCSVを取り込みます。',path:'/environment/import',steps:['現地でBluetooth同期し、元のCSVを保存します。','通信可能な場所でCSVを選び、各ファイルの設置履歴と計測期間を確認します。','確認チェックを入れ「確認済みファイルを取り込む」を押します。','サーバー確定結果で新規・重複・競合を確認します。'],notes:['1ファイル4 MiB／6万行まで。期間外のデータは分割してください。','通信断の場合は同じファイルを再試行できます。競合時は上書きしません。']},
+    {title:'取込履歴と取消',summary:'原CSVや取込結果の履歴を確認します。',path:'/environment/imports',steps:['対象ファイルの状態・件数・期間を確認します。','原CSV出力権限がある場合は元CSVを取得できます。','誤割当は管理者が取消理由を記録し、正しいファイルを再取込します。'],notes:['取消後も原本と履歴を保持し、他の有効取込が裏付ける観測は残します。']},
+    {title:'地点・機器・圃場・閾値設定',summary:'管理者専用。実際の機器・地点、設置期間を登録します。',path:'/environment/settings',adminOnly:true,steps:['仮の茶園地点名を実際の場所に変更します。','機器台帳へアプリ名・機種・管理番号を登録します。','地点と機器を設置時刻から割り当て、茶園地点を実際の圃場へ紐付けます。','閾値ルールは社内基準決定後に有効化します。'],notes:['移設は旧設置を終了してから新しい設置を登録してください。','監視基準は初期設定されていません。']}
   ]},
   {id:'calendar',label:'作業カレンダー',description:'日々のやること・担当者・期限と年間計画をまとめて管理',items:[
     {title:'作業カレンダーを見る',summary:'日々のタスクと年間防除・施肥・収穫計画を月間カレンダーでまとめて確認します。',path:'/calendar',steps:['PCは左メニュー、スマホは下部の「予定」から作業カレンダーを開きます。','月間グリッドで「やること」「防除計画」「施肥計画」「収穫計画」を確認します。','日付を選ぶと、その日の予定と担当者を一覧表示します。','上部の期限超過・今日まで・7日以内・担当未設定の件数を確認します。','「自分の担当だけ」で自分が割り当てられたタスクだけに絞れます。','表示種別や担当者でも絞り込めます。']},

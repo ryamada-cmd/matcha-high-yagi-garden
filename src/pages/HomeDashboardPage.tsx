@@ -1,3 +1,4 @@
+import { EnvironmentPanel } from '../components/EnvironmentPanel'
 import { Button } from '@astryxdesign/core/Button'
 import { Badge } from '@astryxdesign/core/Badge'
 import { Card } from '@astryxdesign/core/Card'
@@ -237,6 +238,7 @@ export default function HomeDashboardPage() {
     </section>}
 
     <WeatherPanel/>
+    <EnvironmentPanel/>
 
     {hasAttentionSources && <section className="panel attention-panel home-attention-panel">
       <div className="panel-title attention-title"><div><h2>今日の確認事項</h2><p>権限のある在庫・予定・機械設備に関する自動チェック</p></div>{data && <span className={criticalCount ? 'attention-badge critical' : warningCount ? 'attention-badge warning' : 'attention-badge ok'}>{criticalCount ? `重要 ${criticalCount}` : warningCount ? `注意 ${warningCount}` : '問題なし'}</span>}</div>
