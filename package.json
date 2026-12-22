@@ -12,6 +12,7 @@
     "test:harvest": "node --experimental-strip-types --test scripts/harvest-provenance.test.mjs",
     "test:media": "node --experimental-strip-types --test scripts/shared-media.test.mjs",
     "test:catalog": "node --experimental-strip-types --test scripts/wholesale-catalog.test.mjs",
+    "test:environment": "node --experimental-strip-types scripts/environment-parser.test.mjs && node scripts/environment-db.test.mjs",
     "test:documents": "node --experimental-strip-types --test scripts/document-financials.test.mjs scripts/document-financials-db.test.mjs"
   },
   "dependencies": {

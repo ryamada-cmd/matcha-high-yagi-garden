@@ -24,6 +24,7 @@ export default defineConfig({
     const harvest=page.endsWith('/src/pages/HarvestProcessingPage.tsx');
     const inventory=page.endsWith('/src/pages/InventoryPage.tsx');
     const prices=page.endsWith('/src/pages/PriceListPage.tsx');
+    if(page.includes('/src/')&&source.endsWith('/lib/environment/api'))return path.join(root,'qa/mockEnvironment.ts');
     if(page.includes('/src/')&&source.endsWith('/lib/wholesaleCatalog'))return path.join(root,'qa/mockWholesaleCatalog.ts');
     const products=page.endsWith('/src/pages/ProductMasterPage.tsx');
     const fertilizer=page.endsWith('/src/pages/FertilizerMasterPage.tsx');
@@ -85,7 +86,7 @@ export default defineConfig({
     if(weatherSettings&&source==='../lib/adminConsole')return path.join(root,'qa/mockAdminConsole.ts');
     if((weatherSettings||weatherPanel)&&source==='../lib/weather')return path.join(root,'qa/mockWeather.ts');
     if(page.includes('/src/') && (source==='./supabase'||source==='../lib/supabase'))return path.join(root,'qa/mockDatabase.ts');
-    if(page.includes('/src/pages/') && source==='../lib/permissions')return path.join(root,'qa/mockPermissions.ts');
+    if((page.includes('/src/pages/')||page.endsWith('/src/components/EnvironmentPanel.tsx')) && source==='../lib/permissions')return path.join(root,'qa/mockPermissions.ts');
     return null;
    },
   },

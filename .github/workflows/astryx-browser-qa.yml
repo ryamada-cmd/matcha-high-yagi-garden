@@ -98,6 +98,10 @@ jobs:
           done
           cat /tmp/yagi-astryx-qa.log
           exit 1
+      - name: Test environment UI with synthetic data (Chromium and WebKit)
+        run: |
+          node qa/environment.e2e.mjs
+          QA_WEBKIT=1 node qa/environment.e2e.mjs
       - name: Test harvesting UI with fake fields and lots
         run: node qa/harvest-ui.e2e.mjs
       - name: Test AstryX forms, dialogs, tables, and mobile overflow with fake data
@@ -160,6 +164,7 @@ jobs:
           path: |
             qa/screenshots/*.png
             qa/screenshots/catalog-*.pdf
+            qa/results/environment-*.png
             qa/results/*.json
           if-no-files-found: ignore
           retention-days: 7
