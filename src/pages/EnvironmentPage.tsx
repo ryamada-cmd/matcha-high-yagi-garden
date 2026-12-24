@@ -96,7 +96,7 @@ function ImportPage({data,refresh}:{data:EnvironmentData;refresh:()=>Promise<voi
    for(let i=0;i<targets.length;i++){const f=targets[i];setProgress(`${i+1}/${targets.length}：${f.file.name}`);try{
     const r=await rpc<any>('commit_file',{p_assignment:f.assignment,p_filename:f.file.name,p_sha:f.parsed!.hash,p_base64:f.parsed!.base64,p_collected:f.collected?localTime(f.collected):null})
     patch(f.id,{result:r.status==='conflict'?`競合保留 ${r.conflict_count}件（全件未登録）`:r.status==='already_imported'?'登録済み（新規0件）':`取込完了：新規 ${r.new_count.toLocaleString()}件／一致重複 ${r.duplicate_count.toLocaleString()}件`})
-   }catch(e){patch(f.id,{error:msg(e),confirmed:false})}}
+   }catch(e){const detail=msg(e);patch(f.id,{error:/statement timeout|canceling statement due to statement timeout|57014/i.test(detail)?'データベースの処理時間上限に達しました。既に登録されていないか取込履歴を確認し、同じCSVを1ファイルずつ再試行してください。繰り返す場合は管理者へ連絡してください。':detail,confirmed:false})}}
    await refresh()
  }catch(e){setError(msg(e))}finally{setBusy(false);setProgress('');lock.current=false}}
  return <section className="panel env-import"><h2>SwitchBot CSV取込</h2><p>現場でBluetooth同期し、1分間隔の摂氏CSVを保存してください。日時は日本時間（JST）として取り込みます。各ファイルの設置機器と期間を必ず確認してください。</p>

@@ -18,6 +18,7 @@ insert into public.profiles values('${admin}','admin'),('${worker}','worker'),('
 create function public.has_app_permission(p text) returns boolean language sql stable security definer as $$ select exists(select 1 from public.profiles u join public.role_permissions r on r.app_role=u.role where u.id=auth.uid() and r.permission_key=p and allowed) $$;
 `)
 await db.exec(readFileSync(new URL('../supabase/migrations/20261222111649_environment_management.sql',import.meta.url),'utf8'))
+await db.exec(readFileSync(new URL('../supabase/migrations/20261224114253_environment_import_timeout.sql',import.meta.url),'utf8'))
 const exec=async(sql,params=[]) => (await db.query(sql,params)).rows
 const login=async(uid)=>{await db.exec('reset role');await exec("select set_config('request.jwt.claim.sub',$1,false)",[uid]);await db.exec('set role authenticated')}
 await login(admin)
